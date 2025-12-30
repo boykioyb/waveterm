@@ -6,6 +6,8 @@ import { globalStore } from "@/app/store/jotaiStore";
 import { tryReinjectKey } from "@/app/store/keymodel";
 import { CodeEditor } from "@/app/view/codeeditor/codeeditor";
 import type { ConfigFile, WaveConfigViewModel } from "@/app/view/waveconfig/waveconfig-model";
+import { ConfigImportExport } from "@/app/view/waveconfig/config-import-export";
+import { ConfigSync } from "@/app/view/waveconfig/config-sync";
 import { adaptFromReactOrNativeKeyEvent, checkKeyPressed, keydownWrapper } from "@/util/keyutil";
 import { cn } from "@/util/util";
 import { useAtom, useAtomValue } from "jotai";
@@ -38,6 +40,9 @@ const ConfigSidebar = memo(({ model }: ConfigSidebarProps) => {
                 >
                     ✕
                 </button>
+            </div>
+            <div className="px-4 py-2 border-b border-border">
+                <span className="text-sm font-semibold text-secondary">Config Files</span>
             </div>
             {configFiles.map((file) => (
                 <div
@@ -172,6 +177,14 @@ const WaveConfigView = memo(({ blockId, model }: ViewComponentProps<WaveConfigVi
                 <ConfigSidebar model={model} />
             </div>
             <div ref={editorContainerRef} className="flex flex-col flex-1 min-w-0">
+                <div className="flex flex-col @w900:flex-row gap-4 p-4 border-b border-border bg-secondary/20">
+                    <div className="flex-1">
+                        <ConfigImportExport />
+                    </div>
+                    <div className="flex-1">
+                        <ConfigSync />
+                    </div>
+                </div>
                 {selectedFile && (
                     <>
                         <div className="flex flex-row items-center justify-between px-4 py-2 border-b border-border">

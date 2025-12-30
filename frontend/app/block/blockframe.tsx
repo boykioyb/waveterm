@@ -44,7 +44,8 @@ function handleHeaderContextMenu(
     blockData: Block,
     viewModel: ViewModel,
     magnified: boolean,
-    onMagnifyToggle: () => void
+    onMagnifyToggle: () => void,
+    onRename?: () => void
 ) {
     e.preventDefault();
     e.stopPropagation();
@@ -66,6 +67,15 @@ function handleHeaderContextMenu(
         //         }
         //     },
         // },
+        { type: "separator" },
+        {
+            label: "Rename Terminal",
+            click: () => {
+                if (onRename) {
+                    onRename();
+                }
+            },
+        },
         { type: "separator" },
         {
             label: "Copy BlockId",
@@ -193,6 +203,11 @@ const BlockFrame_Header = ({
     const connStatus = util.useAtomValueSafe(getConnStatusAtom(connName));
     const wshProblem = connName && !connStatus?.wshenabled && connStatus?.status == "connected";
 
+    // Rename terminal state
+    const [isRenaming, setIsRenaming] = React.useState(false);
+    const [renameValue, setRenameValue] = React.useState("");
+    const renameInputRef = React.useRef<HTMLInputElement>(null);
+
     React.useEffect(() => {
         if (!magnified || preview || prevMagifiedState.current) {
             return;
@@ -211,11 +226,71 @@ const BlockFrame_Header = ({
         headerTextUnion = blockData.meta["frame:text"];
     }
 
+    // Handle rename
+    const handleStartRename = React.useCallback(() => {
+        const currentTitle = blockData?.meta?.["frame:title"] || viewName;
+        setRenameValue(currentTitle);
+        setIsRenaming(true);
+    }, [blockData, viewName]);
+
+    const handleSaveRename = React.useCallback(async () => {
+        const trimmedValue = renameValue.trim();
+        if (trimmedValue === "") {
+            // If empty, remove the title to use default
+            await RpcApi.SetMetaCommand(TabRpcClient, {
+                oref: WOS.makeORef("block", nodeModel.blockId),
+                meta: { "frame:title": null },
+            });
+        } else if (trimmedValue !== (blockData?.meta?.["frame:title"] || viewName)) {
+            // Only update if changed
+            await RpcApi.SetMetaCommand(TabRpcClient, {
+                oref: WOS.makeORef("block", nodeModel.blockId),
+                meta: { "frame:title": trimmedValue },
+            });
+        }
+        setIsRenaming(false);
+        recordTEvent("action:rename_terminal", { blockid: nodeModel.blockId });
+    }, [renameValue, blockData, viewName, nodeModel.blockId]);
+
+    const handleCancelRename = React.useCallback(() => {
+        setIsRenaming(false);
+        setRenameValue("");
+    }, []);
+
+    // Focus input when renaming starts
+    React.useEffect(() => {
+        if (isRenaming && renameInputRef.current) {
+            renameInputRef.current.focus();
+            renameInputRef.current.select();
+        }
+    }, [isRenaming]);
+
+    // Keyboard shortcut for rename (F2 or Cmd/Ctrl+R)
+    React.useEffect(() => {
+        if (preview) return;
+        const handleKeyDown = (e: KeyboardEvent) => {
+            const isFocused = globalStore.get(nodeModel.isFocused);
+            if (!isFocused || isRenaming) return;
+
+            const isF2 = e.key === "F2";
+            const isModR = (e.metaKey || e.ctrlKey) && e.key === "r" && !e.shiftKey && !e.altKey;
+            
+            if ((isF2 || isModR) && blockData?.meta?.view === "term") {
+                e.preventDefault();
+                e.stopPropagation();
+                handleStartRename();
+            }
+        };
+
+        window.addEventListener("keydown", handleKeyDown);
+        return () => window.removeEventListener("keydown", handleKeyDown);
+    }, [preview, isRenaming, nodeModel.isFocused, blockData, handleStartRename]);
+
     const onContextMenu = React.useCallback(
         (e: React.MouseEvent<HTMLDivElement>) => {
-            handleHeaderContextMenu(e, blockData, viewModel, magnified, nodeModel.toggleMagnify);
+            handleHeaderContextMenu(e, blockData, viewModel, magnified, nodeModel.toggleMagnify, handleStartRename);
         },
-        [magnified]
+        [magnified, blockData, viewModel, nodeModel.toggleMagnify, handleStartRename]
     );
 
     const endIconsElem = computeEndIcons(viewModel, nodeModel, onContextMenu);
@@ -268,7 +343,53 @@ const BlockFrame_Header = ({
             {preIconButtonElem}
             <div className="block-frame-default-header-iconview">
                 {viewIconElem}
-                <div className="block-frame-view-type">{viewName}</div>
+                {isRenaming && !preview ? (
+                    <input
+                        ref={renameInputRef}
+                        type="text"
+                        value={renameValue}
+                        onChange={(e) => setRenameValue(e.target.value)}
+                        onBlur={handleSaveRename}
+                        onKeyDown={(e) => {
+                            if (e.key === "Enter") {
+                                e.preventDefault();
+                                e.stopPropagation();
+                                handleSaveRename();
+                            } else if (e.key === "Escape") {
+                                e.preventDefault();
+                                e.stopPropagation();
+                                handleCancelRename();
+                            }
+                        }}
+                        onClick={(e) => e.stopPropagation()}
+                        className="block-frame-rename-input"
+                        style={{
+                            background: "var(--bg-color, #1a1a1a)",
+                            color: "var(--text-color, #ffffff)",
+                            border: "1px solid var(--border-color, #444)",
+                            borderRadius: "4px",
+                            padding: "2px 6px",
+                            fontSize: "inherit",
+                            fontFamily: "inherit",
+                            minWidth: "100px",
+                            maxWidth: "300px",
+                        }}
+                    />
+                ) : (
+                    <div
+                        className="block-frame-view-type"
+                        onDoubleClick={(e) => {
+                            if (!preview && blockData?.meta?.view === "term") {
+                                e.stopPropagation();
+                                handleStartRename();
+                            }
+                        }}
+                        title={!preview && blockData?.meta?.view === "term" ? "Double-click to rename (or press F2)" : undefined}
+                        style={!preview && blockData?.meta?.view === "term" ? { cursor: "text" } : undefined}
+                    >
+                        {viewName}
+                    </div>
+                )}
                 {showBlockIds && <div className="block-frame-blockid">[{nodeModel.blockId.substring(0, 8)}]</div>}
             </div>
             {manageConnection && (

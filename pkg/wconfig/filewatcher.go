@@ -169,3 +169,12 @@ func (w *Watcher) handleSettingsFileEvent(_ fsnotify.Event, _ string) {
 	w.fullConfig = fullConfig
 	w.broadcast(WatcherUpdate{FullConfig: w.fullConfig})
 }
+
+// ReloadConfig manually reloads the configuration and broadcasts updates
+func (w *Watcher) ReloadConfig() {
+	w.mutex.Lock()
+	defer w.mutex.Unlock()
+	fullConfig := ReadFullConfig()
+	w.fullConfig = fullConfig
+	w.broadcast(WatcherUpdate{FullConfig: w.fullConfig})
+}

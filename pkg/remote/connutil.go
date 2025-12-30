@@ -124,7 +124,7 @@ func CpWshToRemote(ctx context.Context, client *ssh.Client, clientOs string, cli
 	blocklogger.Infof(ctx, "[conndebug] copying %q to remote server %q\n", wshLocalPath, wavebase.RemoteFullWshBinPath)
 	genCmd, err := genconn.MakeSSHCmdClient(client, genconn.CommandSpec{
 		Cmd: installCmd.String(),
-	})
+	}, false, nil)
 	if err != nil {
 		return fmt.Errorf("failed to create remote command: %w", err)
 	}

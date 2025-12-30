@@ -135,6 +135,21 @@ function makeFileMenu(
             accelerator: "CommandOrControl+Shift+N",
             click: () => fireAndForget(callbacks.createNewWaveWindow),
         },
+        { type: "separator" },
+        {
+            label: "Settings",
+            accelerator: unamePlatform === "darwin" ? "Command+," : "Control+,",
+            click: (_, window) => {
+                (getWindowWebContents(window) ?? null)?.send("menu-item-settings");
+            },
+        },
+        {
+            label: "About Wave Terminal",
+            click: (_, window) => {
+                (getWindowWebContents(window) ?? null)?.send("menu-item-about");
+            },
+        },
+        { type: "separator" },
         {
             role: "close",
             accelerator: "",

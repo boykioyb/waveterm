@@ -90,6 +90,19 @@ function initGlobalAtoms(initOpts: GlobalInitOptions) {
         console.log("failed to initialize onMenuItemAbout handler", e);
     }
 
+    try {
+        getApi().onMenuItemSettings(() => {
+            const blockDef: BlockDef = {
+                meta: {
+                    view: "waveconfig",
+                },
+            };
+            fireAndForget(() => createBlock(blockDef, false, true));
+        });
+    } catch (e) {
+        console.log("failed to initialize onMenuItemSettings handler", e);
+    }
+
     const workspaceAtom: Atom<Workspace> = atom((get) => {
         const windowData = WOS.getObjectValue<WaveWindow>(WOS.makeORef("window", get(windowIdAtom)), get);
         if (windowData == null) {

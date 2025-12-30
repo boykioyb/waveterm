@@ -317,6 +317,11 @@ declare global {
         maxitems: number;
     };
 
+    // wshrpc.CommandExportConfigRtnData
+    type CommandExportConfigRtnData = {
+        data64: string;
+    };
+
     // wshrpc.CommandFileCopyData
     type CommandFileCopyData = {
         srcuri: string;
@@ -340,6 +345,11 @@ declare global {
         oref: ORef;
     };
 
+    // wshrpc.CommandGetSyncConfigRtnData
+    type CommandGetSyncConfigRtnData = {
+        config: SyncConfigData;
+    };
+
     // wshrpc.CommandGetTempDirData
     type CommandGetTempDirData = {
         filename?: string;
@@ -348,6 +358,12 @@ declare global {
     // wshrpc.CommandGetWaveAIChatData
     type CommandGetWaveAIChatData = {
         chatid: string;
+    };
+
+    // wshrpc.CommandImportConfigData
+    type CommandImportConfigData = {
+        data64: string;
+        createbackup: boolean;
     };
 
     // wshrpc.CommandListAllAppFilesData
@@ -462,6 +478,11 @@ declare global {
         oref: ORef;
         data: ObjRTInfo;
         delete?: boolean;
+    };
+
+    // wshrpc.CommandSetSyncConfigData
+    type CommandSetSyncConfigData = {
+        config: SyncConfigData;
     };
 
     // wshrpc.CommandStartBuilderData
@@ -622,6 +643,7 @@ declare global {
         "ssh:addkeystoagent"?: boolean;
         "ssh:identityagent"?: string;
         "ssh:identitiesonly"?: boolean;
+        "ssh:forwardagent"?: boolean;
         "ssh:proxyjump"?: string[];
         "ssh:userknownhostsfile"?: string[];
         "ssh:globalknownhostsfile"?: string[];
@@ -1189,6 +1211,18 @@ declare global {
         "file:path"?: string;
         "file:name"?: string;
         "url:url"?: string;
+    };
+
+    // wshrpc.SyncConfigData
+    type SyncConfigData = {
+        provider: string;
+        enabled: boolean;
+        autoSync: boolean;
+        syncInterval: number;
+        githubRepo?: string;
+        githubToken?: string;
+        googleDriveFileId?: string;
+        googleDriveToken?: string;
     };
 
     // telemetrydata.TEvent

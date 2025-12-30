@@ -105,6 +105,9 @@
         "ssh:identitiesonly": {
           "type": "boolean"
         },
+        "ssh:forwardagent": {
+          "type": "boolean"
+        },
         "ssh:proxyjump": {
           "items": {
             "type": "string"

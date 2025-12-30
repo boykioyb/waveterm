@@ -63,8 +63,12 @@ func sendRpcRequestResponseStreamHelper[T any](w *wshutil.WshRpc, command string
 		rtnErr(respChan, err)
 		return respChan
 	}
-	opts.StreamCancelFn = func(ctx context.Context) error {
-		return reqHandler.SendCancel(ctx)
+	reqHandlerRef := reqHandler // Capture for closure
+	opts.StreamCancelFn = func() {
+		// Cancel the request handler (context is handled internally)
+		if reqHandlerRef != nil {
+			reqHandlerRef.SendCancel(context.Background())
+		}
 	}
 	go func() {
 		defer func() {

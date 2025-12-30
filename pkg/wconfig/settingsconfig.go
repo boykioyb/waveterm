@@ -338,6 +338,7 @@ type ConnKeywords struct {
 	SshAddKeysToAgent               *bool    `json:"ssh:addkeystoagent,omitempty"`
 	SshIdentityAgent                *string  `json:"ssh:identityagent,omitempty"`
 	SshIdentitiesOnly               *bool    `json:"ssh:identitiesonly,omitempty"`
+	SshForwardAgent                 *bool    `json:"ssh:forwardagent,omitempty"`
 	SshProxyJump                    []string `json:"ssh:proxyjump,omitempty"`
 	SshUserKnownHostsFile           []string `json:"ssh:userknownhostsfile,omitempty"`
 	SshGlobalKnownHostsFile         []string `json:"ssh:globalknownhostsfile,omitempty"`

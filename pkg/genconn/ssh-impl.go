@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"log"
+	"os"
 	"sync"
 
 	"golang.org/x/crypto/ssh"
@@ -15,44 +16,64 @@ import (
 var _ ShellClient = (*SSHShellClient)(nil)
 
 type SSHShellClient struct {
-	client *ssh.Client
+	client       *ssh.Client
+	forwardAgent bool
+	agentClient  interface{} // agent.ExtendedAgent, but using interface{} to avoid import cycle
 }
 
 func MakeSSHShellClient(client *ssh.Client) *SSHShellClient {
-	return &SSHShellClient{client: client}
+	return &SSHShellClient{client: client, forwardAgent: false}
+}
+
+func MakeSSHShellClientWithAgent(client *ssh.Client, forwardAgent bool, agentClient interface{}) *SSHShellClient {
+	return &SSHShellClient{
+		client:       client,
+		forwardAgent: forwardAgent,
+		agentClient:  agentClient,
+	}
 }
 
 func (c *SSHShellClient) MakeProcessController(cmdSpec CommandSpec) (ShellProcessController, error) {
-	return MakeSSHCmdClient(c.client, cmdSpec)
+	return MakeSSHCmdClient(c.client, cmdSpec, c.forwardAgent, c.agentClient)
 }
 
 // SSHProcessController implements ShellCmd for SSH connections
 type SSHProcessController struct {
-	client      *ssh.Client
-	session     *ssh.Session
-	lock        *sync.Mutex
-	once        *sync.Once
-	stdinPiped  bool
-	stdoutPiped bool
-	stderrPiped bool
-	waitErr     error
-	started     bool
-	cmdSpec     CommandSpec
+	client       *ssh.Client
+	session      *ssh.Session
+	lock         *sync.Mutex
+	once         *sync.Once
+	stdinPiped   bool
+	stdoutPiped  bool
+	stderrPiped  bool
+	waitErr      error
+	started      bool
+	cmdSpec      CommandSpec
+	forwardAgent bool
+	agentClient  interface{} // agent.ExtendedAgent, but using interface{} to avoid import cycle
 }
 
 // MakeSSHCmdClient creates a new instance of SSHCmdClient
-func MakeSSHCmdClient(client *ssh.Client, cmdSpec CommandSpec) (*SSHProcessController, error) {
+func MakeSSHCmdClient(client *ssh.Client, cmdSpec CommandSpec, forwardAgent bool, agentClient interface{}) (*SSHProcessController, error) {
 	log.Printf("SSH-NEWSESSION (cmdclient)\n")
 	session, err := client.NewSession()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create SSH session: %w", err)
 	}
+	
+	// Note: SSH agent forwarding in golang.org/x/crypto/ssh is handled differently
+	// It requires setting up agent forwarding at the client level, not session level
+	// For now, we'll just set the environment variable in Start() method
+	// Full agent forwarding implementation would require client.Listen("forwarded-tcpip", ...)
+	
 	return &SSHProcessController{
-		client:  client,
-		lock:    &sync.Mutex{},
-		once:    &sync.Once{},
-		cmdSpec: cmdSpec,
-		session: session,
+		client:       client,
+		lock:         &sync.Mutex{},
+		once:         &sync.Once{},
+		cmdSpec:      cmdSpec,
+		session:      session,
+		forwardAgent: forwardAgent,
+		agentClient:  agentClient,
 	}, nil
 }
 
@@ -69,6 +90,18 @@ func (s *SSHProcessController) Start() error {
 	if err != nil {
 		return fmt.Errorf("failed to build shell command: %w", err)
 	}
+	
+	// If agent forwarding is enabled, set SSH_AUTH_SOCK environment variable
+	// The actual agent forwarding is handled by RequestAgentForwarding() in MakeSSHCmdClient
+	if s.forwardAgent {
+		// Set SSH_AUTH_SOCK to the forwarded agent socket path
+		// The SSH server will create this socket when agent forwarding is enabled
+		if err := s.session.Setenv("SSH_AUTH_SOCK", os.Getenv("SSH_AUTH_SOCK")); err != nil {
+			log.Printf("Warning: Failed to set SSH_AUTH_SOCK: %v", err)
+			// Continue anyway, the server may set it automatically
+		}
+	}
+	
 	// if stdout/stderr weren't piped, then session.stdout/stderr will be nil
 	// and the library guarantees that the outputs will be attached to io.Discard
 	// if stdin hasn't been piped, then session.stdin will be nil

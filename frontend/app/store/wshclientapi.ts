@@ -192,6 +192,11 @@ class RpcApiType {
         return client.wshRpcCall("eventunsuball", null, opts);
     }
 
+    // command "exportconfig" [call]
+    ExportConfigCommand(client: WshClient, opts?: RpcOpts): Promise<CommandExportConfigRtnData> {
+        return client.wshRpcCall("exportconfig", null, opts);
+    }
+
     // command "fetchsuggestions" [call]
     FetchSuggestionsCommand(client: WshClient, data: FetchSuggestionsData, opts?: RpcOpts): Promise<FetchSuggestionsResponse> {
         return client.wshRpcCall("fetchsuggestions", data, opts);
@@ -332,6 +337,11 @@ class RpcApiType {
         return client.wshRpcCall("getsecretsnames", null, opts);
     }
 
+    // command "getsyncconfig" [call]
+    GetSyncConfigCommand(client: WshClient, opts?: RpcOpts): Promise<CommandGetSyncConfigRtnData> {
+        return client.wshRpcCall("getsyncconfig", null, opts);
+    }
+
     // command "gettab" [call]
     GetTabCommand(client: WshClient, data: string, opts?: RpcOpts): Promise<Tab> {
         return client.wshRpcCall("gettab", data, opts);
@@ -365,6 +375,11 @@ class RpcApiType {
     // command "getwaveairatelimit" [call]
     GetWaveAIRateLimitCommand(client: WshClient, opts?: RpcOpts): Promise<RateLimitInfo> {
         return client.wshRpcCall("getwaveairatelimit", null, opts);
+    }
+
+    // command "importconfig" [call]
+    ImportConfigCommand(client: WshClient, data: CommandImportConfigData, opts?: RpcOpts): Promise<void> {
+        return client.wshRpcCall("importconfig", data, opts);
     }
 
     // command "listallappfiles" [call]
@@ -547,6 +562,11 @@ class RpcApiType {
         return client.wshRpcCall("setsecrets", data, opts);
     }
 
+    // command "setsyncconfig" [call]
+    SetSyncConfigCommand(client: WshClient, data: CommandSetSyncConfigData, opts?: RpcOpts): Promise<void> {
+        return client.wshRpcCall("setsyncconfig", data, opts);
+    }
+
     // command "setvar" [call]
     SetVarCommand(client: WshClient, data: CommandVarData, opts?: RpcOpts): Promise<void> {
         return client.wshRpcCall("setvar", data, opts);
@@ -580,6 +600,16 @@ class RpcApiType {
     // command "streamwaveai" [responsestream]
 	StreamWaveAiCommand(client: WshClient, data: WaveAIStreamRequest, opts?: RpcOpts): AsyncGenerator<WaveAIPacketType, void, boolean> {
         return client.wshRpcStream("streamwaveai", data, opts);
+    }
+
+    // command "syncconfigdown" [call]
+    SyncConfigDownCommand(client: WshClient, opts?: RpcOpts): Promise<void> {
+        return client.wshRpcCall("syncconfigdown", null, opts);
+    }
+
+    // command "syncconfigup" [call]
+    SyncConfigUpCommand(client: WshClient, opts?: RpcOpts): Promise<void> {
+        return client.wshRpcCall("syncconfigup", null, opts);
     }
 
     // command "termgetscrollbacklines" [call]

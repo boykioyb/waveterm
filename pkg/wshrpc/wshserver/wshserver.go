@@ -52,6 +52,7 @@ import (
 	"github.com/wavetermdev/waveterm/pkg/wcloud"
 	"github.com/wavetermdev/waveterm/pkg/wconfig"
 	"github.com/wavetermdev/waveterm/pkg/wcore"
+	configsync "github.com/wavetermdev/waveterm/pkg/configsync"
 	"github.com/wavetermdev/waveterm/pkg/wps"
 	"github.com/wavetermdev/waveterm/pkg/wshrpc"
 	"github.com/wavetermdev/waveterm/pkg/wshutil"
@@ -1443,4 +1444,72 @@ func (ws *WshServer) GetSecretsLinuxStorageBackendCommand(ctx context.Context) (
 		return "", fmt.Errorf("error getting linux storage backend: %w", err)
 	}
 	return backend, nil
+}
+
+func (ws *WshServer) ExportConfigCommand(ctx context.Context) (wshrpc.CommandExportConfigRtnData, error) {
+	exportData, err := wconfig.ExportConfig()
+	if err != nil {
+		return wshrpc.CommandExportConfigRtnData{}, fmt.Errorf("error exporting config: %w", err)
+	}
+	return wshrpc.CommandExportConfigRtnData{
+		Data64: base64.StdEncoding.EncodeToString(exportData),
+	}, nil
+}
+
+func (ws *WshServer) ImportConfigCommand(ctx context.Context, data wshrpc.CommandImportConfigData) error {
+	importData, err := base64.StdEncoding.DecodeString(data.Data64)
+	if err != nil {
+		return fmt.Errorf("error decoding import data: %w", err)
+	}
+	if err := wconfig.ImportConfig(importData, data.CreateBackup); err != nil {
+		return fmt.Errorf("error importing config: %w", err)
+	}
+	// Trigger config reload
+	wconfig.GetWatcher().ReloadConfig()
+	return nil
+}
+
+func (ws *WshServer) GetSyncConfigCommand(ctx context.Context) (wshrpc.CommandGetSyncConfigRtnData, error) {
+	syncService := configsync.NewSyncService()
+	config, err := syncService.GetSyncConfig()
+	if err != nil {
+		return wshrpc.CommandGetSyncConfigRtnData{}, fmt.Errorf("error getting sync config: %w", err)
+	}
+	return wshrpc.CommandGetSyncConfigRtnData{
+		Config: wshrpc.SyncConfigData{
+			Provider:         string(config.Provider),
+			Enabled:          config.Enabled,
+			AutoSync:         config.AutoSync,
+			SyncInterval:     config.SyncInterval,
+			GitHubRepo:       config.GitHubRepo,
+			GitHubToken:      config.GitHubToken,
+			GoogleDriveFileId: config.GoogleDriveFileId,
+			GoogleDriveToken:  config.GoogleDriveToken,
+		},
+	}, nil
+}
+
+func (ws *WshServer) SetSyncConfigCommand(ctx context.Context, data wshrpc.CommandSetSyncConfigData) error {
+	syncService := configsync.NewSyncService()
+	config := &configsync.SyncConfig{
+		Provider:         configsync.SyncProvider(data.Config.Provider),
+		Enabled:          data.Config.Enabled,
+		AutoSync:         data.Config.AutoSync,
+		SyncInterval:     data.Config.SyncInterval,
+		GitHubRepo:       data.Config.GitHubRepo,
+		GitHubToken:      data.Config.GitHubToken,
+		GoogleDriveFileId: data.Config.GoogleDriveFileId,
+		GoogleDriveToken:  data.Config.GoogleDriveToken,
+	}
+	return syncService.SetSyncConfig(config)
+}
+
+func (ws *WshServer) SyncConfigUpCommand(ctx context.Context) error {
+	syncService := configsync.NewSyncService()
+	return syncService.SyncUp(ctx)
+}
+
+func (ws *WshServer) SyncConfigDownCommand(ctx context.Context) error {
+	syncService := configsync.NewSyncService()
+	return syncService.SyncDown(ctx)
 }

@@ -188,6 +188,16 @@ const (
 	Command_GetSecretsNames               = "getsecretsnames"
 	Command_SetSecrets                    = "setsecrets"
 	Command_GetSecretsLinuxStorageBackend = "getsecretslinuxstoragebackend"
+
+	// config export/import
+	Command_ExportConfig = "exportconfig"
+	Command_ImportConfig = "importconfig"
+
+	// config sync
+	Command_GetSyncConfig = "getsyncconfig"
+	Command_SetSyncConfig = "setsyncconfig"
+	Command_SyncConfigUp  = "syncconfigup"
+	Command_SyncConfigDown = "syncconfigdown"
 )
 
 type RespOrErrorUnion[T any] struct {
@@ -311,6 +321,16 @@ type WshRpcInterface interface {
 	GetSecretsNamesCommand(ctx context.Context) ([]string, error)
 	SetSecretsCommand(ctx context.Context, secrets map[string]*string) error
 	GetSecretsLinuxStorageBackendCommand(ctx context.Context) (string, error)
+
+	// config export/import
+	ExportConfigCommand(ctx context.Context) (CommandExportConfigRtnData, error)
+	ImportConfigCommand(ctx context.Context, data CommandImportConfigData) error
+
+	// config sync
+	GetSyncConfigCommand(ctx context.Context) (CommandGetSyncConfigRtnData, error)
+	SetSyncConfigCommand(ctx context.Context, data CommandSetSyncConfigData) error
+	SyncConfigUpCommand(ctx context.Context) error
+	SyncConfigDownCommand(ctx context.Context) error
 
 	WorkspaceListCommand(ctx context.Context) ([]WorkspaceInfoData, error)
 	GetUpdateChannelCommand(ctx context.Context) (string, error)
@@ -1130,4 +1150,37 @@ type CommandElectronDecryptData struct {
 type CommandElectronDecryptRtnData struct {
 	PlainText      string `json:"plaintext"`
 	StorageBackend string `json:"storagebackend"` // only returned for linux
+}
+
+type CommandExportConfigRtnData struct {
+	Data64 string `json:"data64"` // base64 encoded JSON
+}
+
+type CommandImportConfigData struct {
+	Data64        string `json:"data64"`        // base64 encoded JSON
+	CreateBackup  bool   `json:"createbackup"`  // whether to create backup before import
+}
+
+type CommandSetSyncConfigData struct {
+	Config SyncConfigData `json:"config"`
+}
+
+type CommandGetSyncConfigRtnData struct {
+	Config SyncConfigData `json:"config"`
+}
+
+// SyncConfigData is the sync config structure for RPC
+type SyncConfigData struct {
+	Provider     string `json:"provider"`     // "github" or "google_drive"
+	Enabled      bool   `json:"enabled"`
+	AutoSync     bool   `json:"autoSync"`
+	SyncInterval int    `json:"syncInterval"` // in minutes
+
+	// GitHub specific
+	GitHubRepo  string `json:"githubRepo,omitempty"`
+	GitHubToken string `json:"githubToken,omitempty"` // encrypted
+
+	// Google Drive specific
+	GoogleDriveFileId string `json:"googleDriveFileId,omitempty"`
+	GoogleDriveToken  string `json:"googleDriveToken,omitempty"` // encrypted
 }

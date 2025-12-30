@@ -239,6 +239,12 @@ func EventUnsubAllCommand(w *wshutil.WshRpc, opts *wshrpc.RpcOpts) error {
 	return err
 }
 
+// command "exportconfig", wshserver.ExportConfigCommand
+func ExportConfigCommand(w *wshutil.WshRpc, opts *wshrpc.RpcOpts) (wshrpc.CommandExportConfigRtnData, error) {
+	resp, err := sendRpcRequestCallHelper[wshrpc.CommandExportConfigRtnData](w, "exportconfig", nil, opts)
+	return resp, err
+}
+
 // command "fetchsuggestions", wshserver.FetchSuggestionsCommand
 func FetchSuggestionsCommand(w *wshutil.WshRpc, data wshrpc.FetchSuggestionsData, opts *wshrpc.RpcOpts) (*wshrpc.FetchSuggestionsResponse, error) {
 	resp, err := sendRpcRequestCallHelper[*wshrpc.FetchSuggestionsResponse](w, "fetchsuggestions", data, opts)
@@ -404,6 +410,12 @@ func GetSecretsNamesCommand(w *wshutil.WshRpc, opts *wshrpc.RpcOpts) ([]string, 
 	return resp, err
 }
 
+// command "getsyncconfig", wshserver.GetSyncConfigCommand
+func GetSyncConfigCommand(w *wshutil.WshRpc, opts *wshrpc.RpcOpts) (wshrpc.CommandGetSyncConfigRtnData, error) {
+	resp, err := sendRpcRequestCallHelper[wshrpc.CommandGetSyncConfigRtnData](w, "getsyncconfig", nil, opts)
+	return resp, err
+}
+
 // command "gettab", wshserver.GetTabCommand
 func GetTabCommand(w *wshutil.WshRpc, data string, opts *wshrpc.RpcOpts) (*waveobj.Tab, error) {
 	resp, err := sendRpcRequestCallHelper[*waveobj.Tab](w, "gettab", data, opts)
@@ -444,6 +456,12 @@ func GetWaveAIModeConfigCommand(w *wshutil.WshRpc, opts *wshrpc.RpcOpts) (wconfi
 func GetWaveAIRateLimitCommand(w *wshutil.WshRpc, opts *wshrpc.RpcOpts) (*uctypes.RateLimitInfo, error) {
 	resp, err := sendRpcRequestCallHelper[*uctypes.RateLimitInfo](w, "getwaveairatelimit", nil, opts)
 	return resp, err
+}
+
+// command "importconfig", wshserver.ImportConfigCommand
+func ImportConfigCommand(w *wshutil.WshRpc, data wshrpc.CommandImportConfigData, opts *wshrpc.RpcOpts) error {
+	_, err := sendRpcRequestCallHelper[any](w, "importconfig", data, opts)
+	return err
 }
 
 // command "listallappfiles", wshserver.ListAllAppFilesCommand
@@ -658,6 +676,12 @@ func SetSecretsCommand(w *wshutil.WshRpc, data map[string]*string, opts *wshrpc.
 	return err
 }
 
+// command "setsyncconfig", wshserver.SetSyncConfigCommand
+func SetSyncConfigCommand(w *wshutil.WshRpc, data wshrpc.CommandSetSyncConfigData, opts *wshrpc.RpcOpts) error {
+	_, err := sendRpcRequestCallHelper[any](w, "setsyncconfig", data, opts)
+	return err
+}
+
 // command "setvar", wshserver.SetVarCommand
 func SetVarCommand(w *wshutil.WshRpc, data wshrpc.CommandVarData, opts *wshrpc.RpcOpts) error {
 	_, err := sendRpcRequestCallHelper[any](w, "setvar", data, opts)
@@ -695,6 +719,18 @@ func StreamTestCommand(w *wshutil.WshRpc, opts *wshrpc.RpcOpts) chan wshrpc.Resp
 // command "streamwaveai", wshserver.StreamWaveAiCommand
 func StreamWaveAiCommand(w *wshutil.WshRpc, data wshrpc.WaveAIStreamRequest, opts *wshrpc.RpcOpts) chan wshrpc.RespOrErrorUnion[wshrpc.WaveAIPacketType] {
 	return sendRpcRequestResponseStreamHelper[wshrpc.WaveAIPacketType](w, "streamwaveai", data, opts)
+}
+
+// command "syncconfigdown", wshserver.SyncConfigDownCommand
+func SyncConfigDownCommand(w *wshutil.WshRpc, opts *wshrpc.RpcOpts) error {
+	_, err := sendRpcRequestCallHelper[any](w, "syncconfigdown", nil, opts)
+	return err
+}
+
+// command "syncconfigup", wshserver.SyncConfigUpCommand
+func SyncConfigUpCommand(w *wshutil.WshRpc, opts *wshrpc.RpcOpts) error {
+	_, err := sendRpcRequestCallHelper[any](w, "syncconfigup", nil, opts)
+	return err
 }
 
 // command "termgetscrollbacklines", wshserver.TermGetScrollbackLinesCommand

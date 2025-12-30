@@ -252,7 +252,15 @@ func handleRemoteStreamFile(w http.ResponseWriter, req *http.Request, conn strin
 	route := wshutil.MakeConnectionRouteId(conn)
 	rpcOpts := &wshrpc.RpcOpts{Route: route, Timeout: 60 * 1000}
 	rtnCh := wshclient.RemoteStreamFileCommand(client, streamFileData, rpcOpts)
-	return handleRemoteStreamFileFromCh(w, req, path, rtnCh, rpcOpts.StreamCancelFn, no404)
+	// Wrap StreamCancelFn (func()) to match expected signature (func(context.Context) error)
+	var cancelFn func(context.Context) error
+	if rpcOpts.StreamCancelFn != nil {
+		cancelFn = func(ctx context.Context) error {
+			rpcOpts.StreamCancelFn()
+			return nil
+		}
+	}
+	return handleRemoteStreamFileFromCh(w, req, path, rtnCh, cancelFn, no404)
 }
 
 func handleRemoteStreamFileFromCh(w http.ResponseWriter, req *http.Request, path string, rtnCh <-chan wshrpc.RespOrErrorUnion[wshrpc.FileData], streamCancelFn func(context.Context) error, no404 bool) error {

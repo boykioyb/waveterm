@@ -60,8 +60,13 @@ const AboutModal = ({}: AboutModalProps) => {
                         <i className="fa-sharp fa-light fa-heart mr-2"></i>Acknowledgements
                     </a>
                 </div>
-                <div className="items-center gap-4 self-stretch w-full text-center">
-                    &copy; {currentDate.getFullYear()} Command Line Inc.
+                <div className="flex flex-col items-center gap-2 self-stretch w-full text-center">
+                    <div className="text-sm text-secondary">
+                        Contribute: <a href="mailto:hoatq.dev@gmail.com" className="text-primary hover:underline">hoatq.dev@gmail.com</a>
+                    </div>
+                    <div className="text-sm text-secondary">
+                        &copy; {currentDate.getFullYear()} Command Line Inc.
+                    </div>
                 </div>
             </div>
         </Modal>
